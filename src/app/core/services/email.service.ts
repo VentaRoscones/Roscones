@@ -14,7 +14,8 @@ export class EmailService {
 
   private init() {
     if (this.inicializado) return;
-    if (typeof emailjs !== 'undefined' && EMAILJS_PUBLIC_KEY !== 'TU_PUBLIC_KEY') {
+    // Comprobamos solo que emailjs exista (la librería esté cargada)
+    if (typeof emailjs !== 'undefined') {
       emailjs.init(EMAILJS_PUBLIC_KEY);
       this.inicializado = true;
     }
