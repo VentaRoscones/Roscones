@@ -6,7 +6,7 @@ declare const emailjs: any;
 // >>> CONFIGURA AQUÍ TU EMAILJS <<<
 const EMAILJS_PUBLIC_KEY = '8Khkj1hFpi_s7foIP';
 const EMAILJS_SERVICE_ID = 'service_roscones';
-const EMAILJS_TEMPLATE_ID = 'TU_TEMPLATE_ID';
+const EMAILJS_TEMPLATE_ID = 'template_q77wbdf';
 
 @Injectable({ providedIn: 'root' })
 export class EmailService {
