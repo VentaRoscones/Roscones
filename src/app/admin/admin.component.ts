@@ -126,4 +126,52 @@ export class AdminComponent {
     }
     return Array.from(map.entries()).sort((a,b) => b[1].total - a[1].total);
   });
+
+    // Variables para el modal de Supabase
+  mostrarModalSupabase = signal(false);
+  sbUrl = '';
+  sbKey = '';
+
+  abrirModalSupabase() {
+    // Si ya hay algo guardado, lo mostramos
+    const raw = localStorage.getItem('roscones_supabase_cfg');
+    if (raw) {
+      try {
+        const cfg = JSON.parse(raw);
+        this.sbUrl = cfg.url || '';
+        this.sbKey = cfg.anonKey || '';
+      } catch {}
+    }
+    this.mostrarModalSupabase.set(true);
+  }
+
+  cerrarModalSupabase() { this.mostrarModalSupabase.set(false); }
+
+  async guardarSupabase(toast: ToastComponent) {
+    if (!this.sbUrl || !this.sbKey) {
+      toast.mostrar('Introduce la URL y la clave', 'error');
+      return;
+    }
+    this.sb.configurar(this.sbUrl, this.sbKey);
+    const pedidosNube = await this.sb.listar();
+    if (pedidosNube.length > 0) {
+      // Sincronizar los de la nube con los locales
+      pedidosNube.forEach(p => this.pedidosSvc.actualizar(p));
+      toast.mostrar('Conectado a Supabase y sincronizado');
+    } else {
+      // Subir los locales a la nube
+      for (const p of this.pedidos()) {
+        await this.sb.upsert(p);
+      }
+      toast.mostrar('Conectado a Supabase');
+    }
+    this.cerrarModalSupabase();
+  }
+
+  desconectarSupabase(toast: ToastComponent) {
+    this.sb.desconectar();
+    this.sbUrl = '';
+    this.sbKey = '';
+    toast.mostrar('Desconectado de Supabase');
+  }
 }
