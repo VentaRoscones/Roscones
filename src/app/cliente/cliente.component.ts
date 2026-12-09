@@ -24,7 +24,11 @@ export class ClienteComponent {
   tamano: 'Pequeño' | 'Grande' = 'Grande';
   relleno = 'Nata';
   rellenoDetalle = '';
-  recogida = '';
+
+  // Nuevas variables para la fecha y hora
+  fechaRecogida = '';
+  horaRecogida = '';
+
   enviando = false;
   mostrarResguardo = signal(false);
   resguardo = signal<Pedido | null>(null);
@@ -35,34 +39,52 @@ export class ClienteComponent {
   get precioTotal() { return this.precioBase + this.precioExtra; }
   get esPersonalizado() { return this.relleno === 'Personalizado'; }
 
-  seleccionarRecogida(t: string) { this.recogida = t; }
-
   formatear(v: number) {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v);
   }
 
   async enviar(toast: ToastComponent) {
-    if (!this.nombre || !this.contacto || !this.recogida) {
-      toast.mostrar('Completa todos los campos obligatorios.', 'error');
+    // Validaciones de campos vacíos
+    if (!this.nombre || !this.contacto || !this.fechaRecogida || !this.horaRecogida) {
+      toast.mostrar('Completa todos los campos, incluida la fecha y hora.', 'error');
       return;
     }
+
+    // Validación extra de hora
+    if (this.horaRecogida < '10:00' || this.horaRecogida > '21:00') {
+      toast.mostrar('La hora debe estar entre las 10:00 y las 21:00.', 'error');
+      return;
+    }
+
     if (this.esPersonalizado && !this.rellenoDetalle) {
       toast.mostrar('Describe el relleno personalizado.', 'error');
       return;
     }
+
     this.enviando = true;
     try {
       const rellenoFinal = this.esPersonalizado ? this.rellenoDetalle : this.relleno;
+
+      // Juntamos la fecha y la hora para guardarlo en la base de datos
+      const recogidaFinal = `${this.fechaRecogida} a las ${this.horaRecogida}`;
+
       const id = 'ped_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       const p: Pedido = {
-        id, nombre: this.nombre.trim(), contacto: this.contacto.trim(),
-        tamano: this.tamano, relleno: rellenoFinal,
-        precio: this.precioTotal, recogida: this.recogida.trim(),
-        recogido: false, creadoEn: Date.now()
+        id,
+        nombre: this.nombre.trim(),
+        contacto: this.contacto.trim(),
+        tamano: this.tamano,
+        relleno: rellenoFinal,
+        precio: this.precioTotal,
+        recogida: recogidaFinal,
+        recogido: false,
+        creadoEn: Date.now()
       };
+
       this.pedidosSvc.agregar(p);
       if (this.sb.configurado) await this.sb.upsert(p);
       await this.emailSvc.enviarPedido(p, id.slice(-5).toUpperCase());
+
       this.codigoResguardo.set(id.slice(-5).toUpperCase());
       this.resguardo.set(p);
       this.mostrarResguardo.set(true);
@@ -74,8 +96,13 @@ export class ClienteComponent {
   }
 
   reiniciar() {
-    this.nombre = ''; this.contacto = ''; this.tamano = 'Grande';
-    this.relleno = 'Nata'; this.rellenoDetalle = ''; this.recogida = '';
+    this.nombre = '';
+    this.contacto = '';
+    this.tamano = 'Grande';
+    this.relleno = 'Nata';
+    this.rellenoDetalle = '';
+    this.fechaRecogida = '';
+    this.horaRecogida = '';
     this.mostrarResguardo.set(false);
     this.resguardo.set(null);
   }
