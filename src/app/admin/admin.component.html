@@ -1,0 +1,164 @@
+@if (!autenticado()) {
+  <div class="min-h-screen flex items-center justify-center p-4 bg-slate-900/10">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-marfil-200 overflow-hidden">
+      <div class="bg-granate-700 text-white px-6 py-4">
+        <h3 class="font-serif text-lg font-bold">Acceso Obrador</h3>
+      </div>
+      <form (ngSubmit)="login(toast)" class="p-6 space-y-4">
+        <p class="text-sm text-slate-600">Introduce el PIN para gestionar pedidos.</p>
+        <input [(ngModel)]="pinInput" name="pin" type="password" required placeholder="••••"
+          class="w-full px-4 py-3 text-center tracking-widest text-lg font-bold bg-marfil-50 border border-slate-300 rounded-xl">
+        @if (errorPin) { <p class="text-xs text-rose-600">PIN incorrecto</p> }
+        <button type="submit" class="w-full py-2 rounded-xl bg-granate-700 text-white font-semibold">Entrar</button>
+        <a routerLink="/" class="block text-center text-xs text-slate-500 hover:underline">Volver al formulario</a>
+      </form>
+    </div>
+    <app-toast #toast />
+  </div>
+} @else {
+  <header class="bg-granate-700 text-white py-4 px-6 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <i data-lucide="chef-hat" class="w-6 h-6 text-dorado-400"></i>
+      <h1 class="font-serif text-xl font-bold">Panel de Pedidos</h1>
+    </div>
+    <button (click)="salir()" class="px-4 py-2 rounded-xl text-sm bg-bosque-700 hover:bg-bosque-600">Salir</button>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-marfil-200">
+        <p class="text-xs uppercase font-bold text-slate-500">Total Roscones</p>
+        <p class="text-3xl font-bold text-granate-700 mt-1">{{ totales().total }}</p>
+        <p class="text-xs text-slate-600 mt-1">{{ totales().pequenos }} P · {{ totales().grandes }} G</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-marfil-200">
+        <p class="text-xs uppercase font-bold text-slate-500">Recaudado</p>
+        <p class="text-3xl font-bold text-bosque-700 mt-1">{{ formatear(totales().ingresos) }}</p>
+        <p class="text-xs text-slate-500 mt-1">Media: {{ formatear(totales().ticketMedio) }}</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-marfil-200">
+        <p class="text-xs uppercase font-bold text-slate-500">Pendientes</p>
+        <p class="text-3xl font-bold text-amber-700 mt-1">{{ totales().pendientes }}</p>
+        <p class="text-xs text-slate-500 mt-1">{{ totales().recogidos }} entregados</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-marfil-200">
+        <p class="text-xs uppercase font-bold text-slate-500">Acciones</p>
+        <button (click)="toggleProduccion()" class="mt-2 w-full py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold">Hoja Obrador</button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="bg-white p-4 rounded-2xl border border-marfil-200 flex flex-wrap gap-2">
+      <input [(ngModel)]="filtroTexto" placeholder="Buscar..." class="flex-grow px-3 py-2 border border-slate-300 rounded-xl text-sm">
+      <select [(ngModel)]="filtroTamano" class="px-3 py-2 border border-slate-300 rounded-xl text-sm">
+        <option value="">Tamaños</option><option>Pequeño</option><option>Grande</option>
+      </select>
+      <select [(ngModel)]="filtroRelleno" class="px-3 py-2 border border-slate-300 rounded-xl text-sm">
+        <option value="">Rellenos</option>
+        <option>Sin relleno</option><option>Nata</option><option>Mousse Chocolate</option>
+        <option>Mousse Turrón</option><option>Mousse Pistacho</option><option value="OTROS">Otros</option>
+      </select>
+      <select [(ngModel)]="filtroEstado" class="px-3 py-2 border border-slate-300 rounded-xl text-sm">
+        <option value="">Estados</option><option value="pendiente">Pendientes</option><option value="recogido">Entregados</option>
+      </select>
+      <button (click)="limpiarFiltros()" class="px-3 py-2 text-sm text-slate-600">Limpiar</button>
+      <button (click)="exportarCSV()" class="px-4 py-2 rounded-xl bg-bosque-700 text-white text-sm font-semibold">Exportar CSV</button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="bg-white rounded-2xl border border-marfil-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left">
+          <thead class="bg-marfil-100 text-xs uppercase font-bold text-granate-900">
+            <tr>
+              <th class="py-3 px-4">Nombre</th><th class="py-3 px-4">Contacto</th>
+              <th class="py-3 px-4">Tamaño</th><th class="py-3 px-4">Relleno</th>
+              <th class="py-3 px-4 text-right">Precio</th><th class="py-3 px-4">Recogida</th>
+              <th class="py-3 px-4 text-center">Estado</th><th class="py-3 px-4 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-marfil-200 text-sm">
+            @for (p of pedidosFiltrados(); track p.id) {
+              <tr [class.bg-slate-50]="p.recogido">
+                <td class="py-3 px-4 font-semibold">{{ p.nombre }}</td>
+                <td class="py-3 px-4">{{ p.contacto }}</td>
+                <td class="py-3 px-4">{{ p.tamano }}</td>
+                <td class="py-3 px-4">{{ p.relleno }}</td>
+                <td class="py-3 px-4 text-right font-bold text-bosque-800">{{ formatear(p.precio) }}</td>
+                <td class="py-3 px-4 text-xs">{{ p.recogida }}</td>
+                <td class="py-3 px-4 text-center">
+                  <button (click)="toggleRecogido(p)" class="px-2 py-1 rounded-full text-xs font-semibold"
+                    [class.bg-bosque-700]="p.recogido" [class.text-white]="p.recogido"
+                    [class.bg-amber-100]="!p.recogido" [class.text-amber-800]="!p.recogido">
+                    {{ p.recogido ? 'Entregado' : 'Pendiente' }}
+                  </button>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <button (click)="abrirEditar(p)" class="p-1 text-slate-500 hover:text-granate-700">✎</button>
+                  <button (click)="eliminar(p, toast)" class="p-1 text-slate-500 hover:text-rose-600">🗑</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="py-8 text-center text-slate-500">Sin pedidos</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4 py-2 border-t text-xs text-slate-500 flex justify-between">
+        <span>{{ pedidosFiltrados().length }} de {{ pedidos().length }}</span>
+        <button (click)="vaciarTodo(toast)" class="text-rose-600">Vaciar todo</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal edición -->
+  @if (editTemp(); as e) {
+    <div class="fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3">
+        <h3 class="font-serif text-lg font-bold">Editar Encargo</h3>
+        <input [(ngModel)]="e.nombre" placeholder="Nombre" class="w-full px-3 py-2 border rounded-xl text-sm">
+        <input [(ngModel)]="e.contacto" placeholder="Contacto" class="w-full px-3 py-2 border rounded-xl text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <select [(ngModel)]="e.tamano" class="px-3 py-2 border rounded-xl text-sm">
+            <option value="Pequeño">Pequeño</option><option value="Grande">Grande</option>
+          </select>
+          <select [(ngModel)]="e.relleno" class="px-3 py-2 border rounded-xl text-sm">
+            <option>Sin relleno</option><option>Nata</option><option>Mousse Chocolate</option>
+            <option>Mousse Turrón</option><option>Mousse Pistacho</option>
+          </select>
+        </div>
+        <input [(ngModel)]="e.precio" type="number" step="0.01" class="w-full px-3 py-2 border rounded-xl text-sm">
+        <input [(ngModel)]="e.recogida" placeholder="Recogida" class="w-full px-3 py-2 border rounded-xl text-sm">
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="e.recogido"> Entregado</label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button (click)="cerrarEditar()" class="px-4 py-2 rounded-xl text-sm text-slate-600">Cancelar</button>
+          <button (click)="guardarEdicion(toast)" class="px-4 py-2 rounded-xl bg-bosque-700 text-white text-sm font-semibold">Guardar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal producción -->
+  @if (mostrarProduccion()) {
+    <div id="modal-produccion" class="fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-xl w-full p-6 max-h-[85vh] overflow-y-auto">
+        <h3 class="font-serif text-lg font-bold mb-4">Hoja de Producción</h3>
+        <table class="w-full text-sm">
+          <thead class="bg-marfil-100 text-xs uppercase"><tr><th class="py-2 px-3 text-left">Combinación</th><th class="py-2 px-3">Pend.</th><th class="py-2 px-3">Total</th></tr></thead>
+          <tbody>
+            @for (fila of produccion(); track fila[0]) {
+              <tr class="border-b"><td class="py-2 px-3">{{ fila[1].total }}x {{ fila[0] }}</td><td class="text-center text-amber-700 font-bold">{{ fila[1].pendientes }}</td><td class="text-center text-bosque-800 font-bold">{{ fila[1].total }}</td></tr>
+            }
+          </tbody>
+        </table>
+        <div class="flex justify-end gap-2 mt-4 no-print">
+          <button (click)="toggleProduccion()" class="px-4 py-2 text-sm text-slate-600">Cerrar</button>
+          <button onclick="window.print()" class="px-4 py-2 bg-granate-700 text-white rounded-xl text-sm">Imprimir</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <app-toast #toast />
+}

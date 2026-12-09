@@ -1,1 +1,6 @@
-/* You can add global styles to this file, and also import other style files */
+@media print {
+  body * { visibility: hidden; }
+  #modal-produccion, #modal-produccion * { visibility: visible; }
+  #modal-produccion { position: absolute; inset: 0; background: white !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+}

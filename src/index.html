@@ -1,13 +1,32 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
 <head>
-  <meta charset="utf-8">
-  <title>Roscones</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roscones de Reyes Artesanales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter','sans-serif'], serif: ['Playfair Display','serif'] },
+          colors: {
+            marfil: { 50:'#FAF7F2',100:'#F3EDE2',200:'#E6DCCB',300:'#D4C5AC' },
+            granate: { 600:'#852424',700:'#6B1D1D',800:'#541515',900:'#3D0E0E' },
+            bosque: { 600:'#3A5A49',700:'#2D4739',800:'#21352A',900:'#16241C' },
+            dorado: { 400:'#D9AE5F',500:'#C5963E',600:'#A67A28' }
+          }
+        }
+      }
+    }
+  </script>
 </head>
-<body>
+<body class="bg-marfil-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
   <app-root></app-root>
 </body>
 </html>

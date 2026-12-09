@@ -1,0 +1,124 @@
+<header class="bg-granate-700 text-marfil-50 shadow-lg border-b-4 border-bosque-700">
+  <div class="max-w-7xl mx-auto px-4 py-5">
+    <div class="flex items-center gap-4">
+      <div class="bg-bosque-700 border-2 border-dorado-400/60 p-3 rounded-2xl text-dorado-400">
+        <i data-lucide="crown" class="w-8 h-8"></i>
+      </div>
+      <div>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white">¡Ya puedes encargar tu Roscón de Reyes!</h1>
+        <p class="text-marfil-100 text-sm italic font-serif mt-1">Elaborado artesanalmente</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="flex-grow max-w-3xl w-full mx-auto px-4 py-8">
+  @if (!mostrarResguardo()) {
+    <section class="bg-white rounded-3xl border border-marfil-200 shadow-md overflow-hidden">
+      <div class="bg-marfil-100 px-6 py-5 border-b border-marfil-200 text-center">
+        <h2 class="font-serif text-2xl font-bold text-granate-800">Haz tu Encargo Artesanal</h2>
+        <p class="text-xs text-slate-600 mt-1">Rellena tus datos y elige el tamaño, relleno y día de recogida.</p>
+      </div>
+
+      <form (ngSubmit)="enviar(toast)" #formCliente="ngForm" class="p-6 sm:p-8 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Nombre y apellidos *</label>
+            <input [(ngModel)]="nombre" name="nombre" required type="text" placeholder="Ej. María García"
+              class="w-full px-4 py-3 bg-marfil-50/70 border border-slate-300 rounded-xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Teléfono / WhatsApp *</label>
+            <input [(ngModel)]="contacto" name="contacto" required type="tel" placeholder="Ej. 612 345 678"
+              class="w-full px-4 py-3 bg-marfil-50/70 border border-slate-300 rounded-xl text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tamaño *</label>
+            <select [(ngModel)]="tamano" name="tamano"
+              class="w-full px-4 py-3 bg-marfil-50/70 border border-slate-300 rounded-xl text-sm font-semibold">
+              <option value="Pequeño">Pequeño (15,00 €)</option>
+              <option value="Grande">Grande (25,00 €)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Relleno *</label>
+            <select [(ngModel)]="relleno" name="relleno"
+              class="w-full px-4 py-3 bg-marfil-50/70 border border-slate-300 rounded-xl text-sm font-semibold">
+              <option value="Sin relleno">Sin relleno</option>
+              <option value="Nata">Nata (+1,50 €)</option>
+              <option value="Mousse Chocolate">Mousse Chocolate (+2,50 €)</option>
+              <option value="Mousse Turrón">Mousse Turrón (+2,50 €)</option>
+              <option value="Mousse Pistacho">Mousse Pistacho (+5,00 €)</option>
+              <option value="Personalizado">Otro personalizado...</option>
+            </select>
+          </div>
+        </div>
+
+        @if (esPersonalizado) {
+          <div class="bg-marfil-100/80 p-4 rounded-2xl border border-marfil-200">
+            <label class="block text-xs font-bold text-granate-800 mb-1.5">Describe el relleno personalizado *</label>
+            <input [(ngModel)]="rellenoDetalle" name="rellenoDetalle" type="text" placeholder="Ej. Crema Lotus, Kinder..."
+              class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm">
+          </div>
+        }
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Recogida *</label>
+          <input [(ngModel)]="recogida" name="recogida" required type="text" placeholder="Ej. 5 Enero Mañana (10:00 - 14:00)"
+            class="w-full px-4 py-3 bg-marfil-50/70 border border-slate-300 rounded-xl text-sm">
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="button" (click)="seleccionarRecogida('5 Enero Mañana')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-marfil-100 hover:bg-marfil-200 text-granate-800 border border-marfil-200">5 Enero Mañana</button>
+            <button type="button" (click)="seleccionarRecogida('5 Enero Tarde')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-marfil-100 hover:bg-marfil-200 text-granate-800 border border-marfil-200">5 Enero Tarde</button>
+            <button type="button" (click)="seleccionarRecogida('6 Enero Mañana')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-marfil-100 hover:bg-marfil-200 text-granate-800 border border-marfil-200">6 Enero Mañana</button>
+          </div>
+        </div>
+
+        <div class="bg-marfil-50 border-2 border-bosque-700/25 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-bosque-700 block">Importe Total</span>
+            <span class="text-xs text-slate-600">{{ tamano }} ({{ formatear(precioBase) }}) @if (precioExtra) { + {{ relleno }} (+{{ formatear(precioExtra) }}) }</span>
+          </div>
+          <span class="font-serif text-2xl font-bold text-bosque-800">{{ formatear(precioTotal) }}</span>
+        </div>
+
+        <button type="submit" [disabled]="enviando"
+          class="w-full py-3.5 px-6 rounded-2xl text-base font-bold bg-granate-700 hover:bg-granate-800 text-white shadow-lg transition disabled:opacity-60">
+          {{ enviando ? 'Enviando...' : 'Confirmar Encargo de Roscón' }}
+        </button>
+      </form>
+    </section>
+  } @else {
+    <section class="bg-white rounded-3xl border-2 border-bosque-700 shadow-xl overflow-hidden">
+      <div class="bg-bosque-700 text-white px-6 py-6 text-center border-b-4 border-dorado-400">
+        <h2 class="font-serif text-2xl font-bold">¡Encargo Registrado!</h2>
+        <p class="text-sm text-marfil-100">Gracias por confiar en nuestros roscones</p>
+      </div>
+      <div class="p-6 space-y-4">
+        @if (resguardo(); as r) {
+          <div class="bg-marfil-50 rounded-2xl p-5 border border-marfil-200 space-y-2 text-sm">
+            <div class="flex justify-between border-b border-marfil-200 pb-2">
+              <span class="text-xs font-bold uppercase text-granate-700">Resguardo</span>
+              <span class="text-xs font-mono text-slate-500">#{{ codigoResguardo() }}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><span class="text-xs text-slate-500 block">Cliente</span><strong>{{ r.nombre }}</strong></div>
+              <div><span class="text-xs text-slate-500 block">Contacto</span><strong>{{ r.contacto }}</strong></div>
+              <div><span class="text-xs text-slate-500 block">Tamaño</span><strong>{{ r.tamano }}</strong></div>
+              <div><span class="text-xs text-slate-500 block">Relleno</span><strong>{{ r.relleno }}</strong></div>
+              <div><span class="text-xs text-slate-500 block">Recogida</span><strong>{{ r.recogida }}</strong></div>
+              <div><span class="text-xs text-slate-500 block">Total</span><strong class="text-bosque-700">{{ formatear(r.precio) }}</strong></div>
+            </div>
+          </div>
+        }
+        <button (click)="reiniciar()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-marfil-100 hover:bg-marfil-200 text-granate-800 border border-marfil-300">
+          Hacer otro encargo
+        </button>
+      </div>
+    </section>
+  }
+
+  <app-toast #toast />
+</main>
