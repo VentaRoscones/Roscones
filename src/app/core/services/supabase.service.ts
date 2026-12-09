@@ -9,8 +9,8 @@ export class SupabaseService {
 
   // >>> AQUÍ VA TU CONFIGURACIÓN FIJA <<<
   // Reemplaza esto con tu Project URL y tu Publishable Key completas
-  private url = 'https://tu-proyecto.supabase.co';
-  private anonKey = 'sb_publishable_tbF9...';
+  private url = 'https://sopgjpbiktehkjmmeydb.supabase.co/rest/v1';
+  private anonKey = 'sb_publishable_tbF0alVUbBOjoN3xybK3CA_Lxc_94zI';
 
   // Comprobamos que realmente hay datos configurados
   get configurado() {
