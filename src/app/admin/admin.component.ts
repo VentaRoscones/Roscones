@@ -63,14 +63,17 @@ export class AdminComponent implements OnInit {
   // modal producción
   mostrarProduccion = signal(false);
 
-  // Descarga automática de pedidos al entrar al panel
+  // Descarga automática de pedidos al entrar al panel (BLINDADO CON TRY/CATCH)
   async ngOnInit() {
-    if (this.sb.configurado) {
-      const pedidosNube = await this.sb.listar();
-      // Si hay pedidos en la nube, los pasamos al servicio local para que se rendericen
-      if (pedidosNube.length > 0) {
-        pedidosNube.forEach(p => this.pedidosSvc.actualizar(p));
+    try {
+      if (this.sb.configurado) {
+        const pedidosNube = await this.sb.listar();
+        if (pedidosNube && pedidosNube.length > 0) {
+          pedidosNube.forEach(p => this.pedidosSvc.actualizar(p));
+        }
       }
+    } catch (error) {
+      console.warn('No se pudo conectar con Supabase al cargar el panel. Usando datos locales.', error);
     }
   }
 
@@ -88,27 +91,34 @@ export class AdminComponent implements OnInit {
 
   salir() { this.authSvc.salir(); }
 
-  toggleRecogido(p: Pedido) {
-    this.pedidosSvc.actualizar({ ...p, recogido: !p.recogido });
-    if (this.sb.configurado) this.sb.upsert({ ...p, recogido: !p.recogido });
+  async toggleRecogido(p: Pedido) {
+    const actualizado = { ...p, recogido: !p.recogido };
+    this.pedidosSvc.actualizar(actualizado);
+    if (this.sb.configurado) {
+      try { await this.sb.upsert(actualizado); } catch (e) { console.warn(e); }
+    }
   }
 
   abrirEditar(p: Pedido) { this.editando.set(p); this.editTemp.set({ ...p }); }
   cerrarEditar() { this.editando.set(null); this.editTemp.set(null); }
 
-  guardarEdicion(toast: ToastComponent) {
+  async guardarEdicion(toast: ToastComponent) {
     const e = this.editTemp();
     if (!e) return;
     this.pedidosSvc.actualizar(e);
-    if (this.sb.configurado) this.sb.upsert(e);
+    if (this.sb.configurado) {
+      try { await this.sb.upsert(e); } catch (error) { console.warn(error); }
+    }
     toast.mostrar('Encargo actualizado');
     this.cerrarEditar();
   }
 
-  eliminar(p: Pedido, toast: ToastComponent) {
+  async eliminar(p: Pedido, toast: ToastComponent) {
     if (!confirm(`¿Eliminar el pedido de "${p.nombre}"?`)) return;
     this.pedidosSvc.eliminar(p.id);
-    if (this.sb.configurado) this.sb.borrar(p.id);
+    if (this.sb.configurado) {
+      try { await this.sb.borrar(p.id); } catch (error) { console.warn(error); }
+    }
     toast.mostrar('Encargo eliminado');
   }
 
