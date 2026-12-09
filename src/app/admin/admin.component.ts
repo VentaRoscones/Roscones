@@ -133,7 +133,6 @@ export class AdminComponent {
   sbKey = '';
 
   abrirModalSupabase() {
-    // Si ya hay algo guardado, lo mostramos
     const raw = localStorage.getItem('roscones_supabase_cfg');
     if (raw) {
       try {
@@ -149,29 +148,35 @@ export class AdminComponent {
 
   async guardarSupabase(toast: ToastComponent) {
     if (!this.sbUrl || !this.sbKey) {
-      toast.mostrar('Introduce la URL y la clave', 'error');
+      toast.mostrar('Introduce la URL y la clave de Supabase', 'error');
       return;
     }
+
+    // 1. Guardamos la configuración
     this.sb.configurar(this.sbUrl, this.sbKey);
+
+    // 2. Descargamos los pedidos que ya haya en la nube
     const pedidosNube = await this.sb.listar();
+
     if (pedidosNube.length > 0) {
-      // Sincronizar los de la nube con los locales
+      // Si hay pedidos en la nube, los fusionamos con los locales
       pedidosNube.forEach(p => this.pedidosSvc.actualizar(p));
-      toast.mostrar('Conectado a Supabase y sincronizado');
+      toast.mostrar(`Conectado. Se han descargado ${pedidosNube.length} pedidos de la nube.`);
     } else {
-      // Subir los locales a la nube
+      // Si la nube está vacía, subimos los pedidos locales que tengamos
       for (const p of this.pedidos()) {
         await this.sb.upsert(p);
       }
-      toast.mostrar('Conectado a Supabase');
+      toast.mostrar('Conectado a Supabase y pedidos locales respaldados.');
     }
+
     this.cerrarModalSupabase();
   }
 
-  desconectarSupabase(toast: ToastComponent) {
+  async desconectarSupabase(toast: ToastComponent) {
     this.sb.desconectar();
     this.sbUrl = '';
     this.sbKey = '';
-    toast.mostrar('Desconectado de Supabase');
+    toast.mostrar('Desconectado de Supabase.');
   }
 }
