@@ -3,46 +3,32 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Pedido } from '../models/pedido.model';
 
-const CFG_KEY = 'roscones_supabase_cfg';
-
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
   private http = inject(HttpClient);
-  private cfg: { url: string; anonKey: string } | null = null;
 
-  constructor() {
-    const raw = localStorage.getItem(CFG_KEY);
-    if (raw) {
-      try {
-        this.cfg = JSON.parse(raw);
-      } catch {}
-    }
+  // >>> AQUÍ VA TU CONFIGURACIÓN FIJA <<<
+  // Reemplaza esto con tu Project URL y tu Publishable Key completas
+  private url = 'https://tu-proyecto.supabase.co';
+  private anonKey = 'sb_publishable_tbF9...';
+
+  // Comprobamos que realmente hay datos configurados
+  get configurado() {
+    return this.url.includes('supabase.co') && this.anonKey.length > 20;
   }
-
-  configurar(url: string, anonKey: string) {
-    this.cfg = { url: url.replace(/\/+$/, ''), anonKey };
-    localStorage.setItem(CFG_KEY, JSON.stringify(this.cfg));
-  }
-
-  desconectar() {
-    this.cfg = null;
-    localStorage.removeItem(CFG_KEY);
-  }
-
-  get configurado() { return !!this.cfg; }
 
   private headers(): HttpHeaders {
     return new HttpHeaders({
       'Content-Type': 'application/json',
-      'apikey': this.cfg!.anonKey,
-      'Authorization': `Bearer ${this.cfg!.anonKey}`
+      'apikey': this.anonKey,
+      'Authorization': `Bearer ${this.anonKey}`
     });
   }
 
   async listar(): Promise<Pedido[]> {
-    if (!this.cfg) return [];
+    if (!this.configurado) return [];
     try {
-      const filas = await firstValueFrom(this.http.get<any[]>(`${this.cfg.url}/rest/v1/pedidos_roscones?select=*`, { headers: this.headers() }));
+      const filas = await firstValueFrom(this.http.get<any[]>(`${this.url}/rest/v1/pedidos_roscones?select=*`, { headers: this.headers() }));
       return filas.map(f => ({
         id: String(f.id),
         nombre: f.nombre,
@@ -61,10 +47,10 @@ export class SupabaseService {
   }
 
   async upsert(p: Pedido): Promise<boolean> {
-    if (!this.cfg) return false;
+    if (!this.configurado) return false;
     try {
       await firstValueFrom(this.http.post(
-        `${this.cfg.url}/rest/v1/pedidos_roscones?on_conflict=id`,
+        `${this.url}/rest/v1/pedidos_roscones?on_conflict=id`,
         [{
           id: p.id,
           nombre: p.nombre,
@@ -86,9 +72,9 @@ export class SupabaseService {
   }
 
   async borrar(id: string): Promise<boolean> {
-    if (!this.cfg) return false;
+    if (!this.configurado) return false;
     try {
-      await firstValueFrom(this.http.delete(`${this.cfg.url}/rest/v1/pedidos_roscones?id=eq.${encodeURIComponent(id)}`, { headers: this.headers() }));
+      await firstValueFrom(this.http.delete(`${this.url}/rest/v1/pedidos_roscones?id=eq.${encodeURIComponent(id)}`, { headers: this.headers() }));
       return true;
     } catch (error) {
       console.error('Error borrando en Supabase:', error);

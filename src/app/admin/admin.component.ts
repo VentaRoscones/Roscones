@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PedidosService } from '../core/services/pedidos.service';
@@ -14,7 +14,7 @@ import { Pedido, RELLENOS_ESTANDAR } from '../core/models/pedido.model';
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.css']
 })
-export class AdminComponent {
+export class AdminComponent implements OnInit {
   private pedidosSvc = inject(PedidosService);
   private authSvc = inject(AuthService);
   private sb = inject(SupabaseService);
@@ -63,10 +63,26 @@ export class AdminComponent {
   // modal producción
   mostrarProduccion = signal(false);
 
+  // Descarga automática de pedidos al entrar al panel
+  async ngOnInit() {
+    if (this.sb.configurado) {
+      const pedidosNube = await this.sb.listar();
+      // Si hay pedidos en la nube, los pasamos al servicio local para que se rendericen
+      if (pedidosNube.length > 0) {
+        pedidosNube.forEach(p => this.pedidosSvc.actualizar(p));
+      }
+    }
+  }
+
   formatear(v: number) { return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v || 0); }
 
   login(toast: ToastComponent) {
-    if (this.authSvc.verificarPin(this.pinInput)) { this.errorPin = false; toast.mostrar('Bienvenida al panel'); }
+    if (this.authSvc.verificarPin(this.pinInput)) {
+      this.errorPin = false;
+      toast.mostrar('Bienvenida al panel');
+      // Recargamos pedidos al hacer login
+      this.ngOnInit();
+    }
     else { this.errorPin = true; }
   }
 
@@ -126,57 +142,4 @@ export class AdminComponent {
     }
     return Array.from(map.entries()).sort((a,b) => b[1].total - a[1].total);
   });
-
-    // Variables para el modal de Supabase
-  mostrarModalSupabase = signal(false);
-  sbUrl = '';
-  sbKey = '';
-
-  abrirModalSupabase() {
-    const raw = localStorage.getItem('roscones_supabase_cfg');
-    if (raw) {
-      try {
-        const cfg = JSON.parse(raw);
-        this.sbUrl = cfg.url || '';
-        this.sbKey = cfg.anonKey || '';
-      } catch {}
-    }
-    this.mostrarModalSupabase.set(true);
-  }
-
-  cerrarModalSupabase() { this.mostrarModalSupabase.set(false); }
-
-  async guardarSupabase(toast: ToastComponent) {
-    if (!this.sbUrl || !this.sbKey) {
-      toast.mostrar('Introduce la URL y la clave de Supabase', 'error');
-      return;
-    }
-
-    // 1. Guardamos la configuración
-    this.sb.configurar(this.sbUrl, this.sbKey);
-
-    // 2. Descargamos los pedidos que ya haya en la nube
-    const pedidosNube = await this.sb.listar();
-
-    if (pedidosNube.length > 0) {
-      // Si hay pedidos en la nube, los fusionamos con los locales
-      pedidosNube.forEach(p => this.pedidosSvc.actualizar(p));
-      toast.mostrar(`Conectado. Se han descargado ${pedidosNube.length} pedidos de la nube.`);
-    } else {
-      // Si la nube está vacía, subimos los pedidos locales que tengamos
-      for (const p of this.pedidos()) {
-        await this.sb.upsert(p);
-      }
-      toast.mostrar('Conectado a Supabase y pedidos locales respaldados.');
-    }
-
-    this.cerrarModalSupabase();
-  }
-
-  async desconectarSupabase(toast: ToastComponent) {
-    this.sb.desconectar();
-    this.sbUrl = '';
-    this.sbKey = '';
-    toast.mostrar('Desconectado de Supabase.');
-  }
 }
