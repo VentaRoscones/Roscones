@@ -91,34 +91,35 @@ export class AdminComponent implements OnInit {
 
   salir() { this.authSvc.salir(); }
 
-  async toggleRecogido(p: Pedido) {
-    const actualizado = { ...p, recogido: !p.recogido };
+  toggleRecogido(p: Pedido) {
+    const actualizado = {
+      ...p,
+      recogido: !p.recogido
+    };
+
     this.pedidosSvc.actualizar(actualizado);
-    if (this.sb.configurado) {
-      try { await this.sb.upsert(actualizado); } catch (e) { console.warn(e); }
-    }
   }
 
   abrirEditar(p: Pedido) { this.editando.set(p); this.editTemp.set({ ...p }); }
   cerrarEditar() { this.editando.set(null); this.editTemp.set(null); }
 
-  async guardarEdicion(toast: ToastComponent) {
+  guardarEdicion(toast: ToastComponent) {
     const e = this.editTemp();
+
     if (!e) return;
+
     this.pedidosSvc.actualizar(e);
-    if (this.sb.configurado) {
-      try { await this.sb.upsert(e); } catch (error) { console.warn(error); }
-    }
+
     toast.mostrar('Encargo actualizado');
     this.cerrarEditar();
   }
 
-  async eliminar(p: Pedido, toast: ToastComponent) {
-    if (!confirm(`¿Eliminar el pedido de "${p.nombre}"?`)) return;
-    this.pedidosSvc.eliminar(p.id);
-    if (this.sb.configurado) {
-      try { await this.sb.borrar(p.id); } catch (error) { console.warn(error); }
+  eliminar(p: Pedido, toast: ToastComponent) {
+    if (!confirm(`¿Eliminar el pedido de "${p.nombre}"?`)) {
+      return;
     }
+
+    this.pedidosSvc.eliminar(p.id);
     toast.mostrar('Encargo eliminado');
   }
 
