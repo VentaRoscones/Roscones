@@ -81,8 +81,17 @@ export class ClienteComponent {
         creadoEn: Date.now()
       };
 
+      const guardado = await this.sb.insertar(p);
+
+      if (!guardado) {
+        toast.mostrar(
+          'No se pudo guardar el pedido en Supabase.',
+          'error'
+        );
+        return;
+      }
+
       this.pedidosSvc.agregar(p);
-      if (this.sb.configurado) await this.sb.upsert(p);
       await this.emailSvc.enviarPedido(p, id.slice(-5).toUpperCase());
 
       this.codigoResguardo.set(id.slice(-5).toUpperCase());

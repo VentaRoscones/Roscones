@@ -46,11 +46,12 @@ export class SupabaseService {
     }
   }
 
-  async upsert(p: Pedido): Promise<boolean> {
+  async insertar(p: Pedido): Promise<boolean> {
     if (!this.configurado) return false;
+
     try {
       await firstValueFrom(this.http.post(
-        `${this.url}/rest/v1/pedidos_roscones?on_conflict=id`,
+        `${this.url}/rest/v1/pedidos_roscones`,
         [{
           id: p.id,
           nombre: p.nombre,
@@ -62,11 +63,14 @@ export class SupabaseService {
           recogido: p.recogido,
           creado_en: p.creadoEn
         }],
-        { headers: this.headers().set('Prefer', 'resolution=merge-duplicates') }
+        {
+          headers: this.headers().set('Prefer', 'return=minimal')
+        }
       ));
+
       return true;
     } catch (error) {
-      console.error('Error guardando en Supabase:', error);
+      console.error('Error creando pedido:', error);
       return false;
     }
   }

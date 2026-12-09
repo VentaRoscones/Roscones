@@ -1,38 +1,33 @@
+
 import { Injectable, signal } from '@angular/core';
 import { Pedido } from '../models/pedido.model';
 
-const STORAGE_KEY = 'roscones_angular_v1';
-
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
-  pedidos = signal<Pedido[]>(this.cargar());
 
-  private cargar(): Pedido[] {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
-    catch { return []; }
-  }
-
-  private persistir() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.pedidos()));
-  }
+  pedidos = signal<Pedido[]>([]);
 
   agregar(p: Pedido) {
-    this.pedidos.update(list => [p, ...list]);
-    this.persistir();
+    this.pedidos.update(lista => [p, ...lista]);
   }
 
   actualizar(p: Pedido) {
-    this.pedidos.update(list => list.map(x => x.id === p.id ? p : x));
-    this.persistir();
+    this.pedidos.update(lista =>
+      lista.map(x => x.id === p.id ? p : x)
+    );
   }
 
   eliminar(id: string) {
-    this.pedidos.update(list => list.filter(x => x.id !== id));
-    this.persistir();
+    this.pedidos.update(lista =>
+      lista.filter(x => x.id !== id)
+    );
   }
 
   vaciar() {
     this.pedidos.set([]);
-    this.persistir();
+  }
+
+  cargar(pedidos: Pedido[]) {
+    this.pedidos.set(pedidos);
   }
 }
